@@ -1,26 +1,38 @@
 # rl_sar
 
-[![Ubuntu 20.04/22.04](https://img.shields.io/badge/Ubuntu-20.04/22.04-blue.svg?logo=ubuntu)](https://ubuntu.com/)
-[![macOS](https://img.shields.io/badge/macOS-Experimental-orange.svg?logo=apple)](https://www.apple.com/macos/)
-[![ROS Noetic](https://img.shields.io/badge/ros-noetic-brightgreen.svg?logo=ros)](https://wiki.ros.org/noetic)
-[![ROS2 Foxy/Humble](https://img.shields.io/badge/ros2-foxy/humble-brightgreen.svg?logo=ros)](https://wiki.ros.org/foxy)
-[![Gazebo](https://img.shields.io/badge/Gazebo-Classic-lightgrey.svg?logo=gazebo)](http://gazebosim.org/)
+[![Ubuntu 22.04/24.04](https://img.shields.io/badge/Ubuntu-22.04/24.04-blue.svg?logo=ubuntu)](https://ubuntu.com/)
+[![ROS2 Humble/Jazzy](https://img.shields.io/badge/ros2-humble/jazzy-brightgreen.svg?logo=ros)](https://docs.ros.org/)
 [![MuJoCo](https://img.shields.io/badge/MuJoCo-3.2.7-orange.svg?logo=mujoco)](https://mujoco.org/)
 [![License](https://img.shields.io/badge/license-Apache2.0-yellow.svg?logo=apache)](https://opensource.org/license/apache-2-0)
 
 [中文文档](README_CN.md)
 
+## Go2W + Genesis (ROS 2 Humble / Jazzy)
+
+The current default is an external-simulator policy node: `ros2 run rl_sar rl_sim`.
+It uses Go2W, needs joint feedback **and** IMU, and does not start Gazebo or
+ros2_control. No IsaacGym or IsaacSim installation is required.
+
+See [the ROS 2 / Genesis integration guide](docs/ROS2_GENESIS.md) for the tested
+Jazzy build commands, exact command/state topic contract and joint order,
+headless policy activation, dependency installation record, and verification
+limits. Humble CI is included; only Jazzy was tested locally.
+
+The material below is retained upstream documentation. Its legacy Gazebo,
+ROS 1/Foxy, removed-robot and automatic-download instructions do not describe
+the new Genesis workflow; use the guide above for this fork.
+
 This repository provides a framework for simulation verification and physical deployment of robot reinforcement learning algorithms, suitable for quadruped robots, wheeled robots, and humanoid robots. "sar" stands for "simulation and real"
 
 > Supports both **IsaacGym** and **IsaacSim**
 >
-> Supports both **ROS-Noetic** and **ROS2-Foxy/Humble**
+> Supports both **ROS2 Humble** and **ROS2 Jazzy**
 >
 > Supports both **libtorch** and **onnxruntime**
 >
-> Supports both **Linux** and **macOS**(Only support Mujoco simulation)
+> Supports both **Linux** (Only support Mujoco simulation)
 >
-> Supports both **Gazebo** and **Mujoco**(Partial support)
+> Supports **Mujoco**(Partial support)
 >
 > Supports both **Locomotion** and **Dance**
 
@@ -28,18 +40,11 @@ Support List:
 
 |Robot Name (rname:=)|Pre-Trained Policy|Gazebo|Mujoco|Real|
 |-|-|-|-|-|
-|Unitree-A1 (a1)|legged_gym (IsaacGym)|✅|❌|✅|
 |Unitree-Go2 (go2)|himloco (IsaacGym)</br>robot_lab (IsaacSim)|✅|✅|✅</br>✅|
 |Unitree-Go2W (go2w)|robot_lab (IsaacSim)|✅|✅|✅|
 |Unitree-B2 (b2)|robot_lab (IsaacSim)|✅|✅|⚪|
 |Unitree-B2W (b2w)|robot_lab (IsaacSim)|✅|✅|⚪|
 |Unitree-G1 (g1)|robomimic/locomotion (IsaacGym)</br>robomimic/charleston (IsaacGym)</br>whole_body_tracking/dance_102 (IsaacSim)</br>whole_body_tracking/gangnam_style (IsaacSim)|✅|✅|✅|
-|FFTAI-GR1T1 (gr1t1)</br>(Only available on Ubuntu20.04)|legged_gym (IsaacGym)|✅|❌|⚪|
-|FFTAI-GR1T2 (gr1t2)</br>(Only available on Ubuntu20.04)|legged_gym (IsaacGym)|✅|❌|⚪|
-|zhinao-L4W4 (l4w4)|legged_gym (IsaacGym)|✅|❌|✅|
-|Deeprobotics-Lite3 (lite3)|himloco (IsaacGym)|✅|❌|✅|
-|Agibot-D1 (d1)|robot_lab (IsaacSim)|✅|✅|✅|
-|DDTRobot-Tita (tita)|robot_lab (IsaacSim)|✅|❌|⚪|
 
 > [!IMPORTANT]
 > Python version temporarily suspended maintenance, please use [v2.3](https://github.com/fan-ziqi/rl_sar/releases/tag/v2.3) if necessary, may be re-released in the future.
@@ -84,9 +89,6 @@ brew install boost lcm yaml-cpp tbb libomp pkg-config glfw
 If you need to use ROS, install the following dependency packages:
 
 ```bash
-# ros-noetic (Ubuntu20.04)
-sudo apt install ros-noetic-teleop-twist-keyboard ros-noetic-controller-interface ros-noetic-gazebo-ros-control ros-noetic-joint-state-controller ros-noetic-effort-controllers ros-noetic-joint-trajectory-controller ros-noetic-joy ros-noetic-ros-control ros-noetic-ros-controllers ros-noetic-controller-manager
-
 # ros2-foxy (Ubuntu20.04) / ros2-humble (Ubuntu22.04)
 sudo apt install ros-$ROS_DISTRO-teleop-twist-keyboard ros-$ROS_DISTRO-ros2-control ros-$ROS_DISTRO-ros2-controllers ros-$ROS_DISTRO-control-toolbox ros-$ROS_DISTRO-robot-state-publisher ros-$ROS_DISTRO-joint-state-publisher-gui ros-$ROS_DISTRO-gazebo-ros2-control ros-$ROS_DISTRO-gazebo-ros-pkgs ros-$ROS_DISTRO-xacro
 ```
@@ -159,11 +161,6 @@ Before running, copy the trained pt model file to `rl_sar/src/rl_sar/policy/<ROB
 Open a terminal, launch the gazebo simulation environment
 
 ```bash
-# ROS1
-source devel/setup.bash
-roslaunch rl_sar gazebo.launch rname:=<ROBOT>
-
-# ROS2
 source install/setup.bash
 ros2 launch rl_sar gazebo.launch.py rname:=<ROBOT>
 ```
@@ -171,11 +168,6 @@ ros2 launch rl_sar gazebo.launch.py rname:=<ROBOT>
 Open a new terminal, launch the control program
 
 ```bash
-# ROS1
-source devel/setup.bash
-rosrun rl_sar rl_sim
-
-# ROS2
 source install/setup.bash
 ros2 run rl_sar rl_sim
 ```
@@ -184,12 +176,6 @@ ros2 run rl_sar rl_sim
 > **IMPORTANT:** After launching Gazebo, you must launch `rl_sim` in a separate terminal to control the robot. Without `rl_sim`, the robot will not be controlled and may fall over.
 >
 > If you cannot see the robot after launching Gazebo in Ubuntu 22.04, it means the robot was initialized outside the field of view. The robot's position will be automatically reset after launching rl_sim. If the robot falls over during the standing process, use the keyboard `R` or the gamepad `RB+Y` to reset the robot.
-
-If Gazebo cannot be opened when you start it for the first time, you need to download the model package
-
-```bash
-git clone https://github.com/osrf/gazebo_models.git ~/.gazebo/models
-```
 
 #### Mujoco
 
@@ -237,11 +223,6 @@ colcon build --packages-select web_video_server
 Run rosbridge and web_video_server in robot
 
 ```bash
-# ROS1
-roslaunch rosbridge_server rosbridge_websocket.launch
-rosrun web_video_server web_video_server
-
-# ROS2
 ros2 launch rosbridge_server rosbridge_websocket_launch.xml
 ros2 run web_video_server web_video_server
 ```
@@ -294,11 +275,6 @@ Unitree A1 can be connected using both wireless and wired methods:
 Open a new terminal and start the control program
 
 ```bash
-# ROS1
-source devel/setup.bash
-rosrun rl_sar rl_real_a1
-
-# ROS2
 source install/setup.bash
 ros2 run rl_sar rl_real_a1
 
@@ -323,11 +299,6 @@ Go2:
 Open a new terminal and start the control program. If you are controlling Go2W, you need to add `wheel` after the command, otherwise leave it blank.
 
 ```bash
-# ROS1
-source devel/setup.bash
-rosrun rl_sar rl_real_go2 <YOUR_NETWORK_INTERFACE> [wheel]
-
-# ROS2
 source install/setup.bash
 ros2 run rl_sar rl_real_go2 <YOUR_NETWORK_INTERFACE> [wheel]
 
@@ -340,11 +311,6 @@ G1(29dofs):
 Turn on the robot and lift it up, press L2+R2 to enter the debugging mode, then open a new terminal and start the control program.
 
 ```bash
-# ROS1
-source devel/setup.bash
-rosrun rl_sar rl_real_g1 <YOUR_NETWORK_INTERFACE>
-
-# ROS2
 source install/setup.bash
 ros2 run rl_sar rl_real_g1 <YOUR_NETWORK_INTERFACE>
 
@@ -470,11 +436,6 @@ Lite3 also support control using Deeprobotics Retroid gamepad, refer to [Deeprob
 Open a new terminal and start the control program
 
 ```bash
-# ROS1
-source devel/setup.bash
-rosrun rl_sar rl_real_lite3
-
-# ROS2
 source install/setup.bash
 ros2 run rl_sar rl_real_lite3
 
@@ -512,11 +473,6 @@ Change `target_ip` to your PC's IP address (e.g., `192.168.234.2`)
 **Run the control program:**
 
 ```bash
-# ROS1
-source devel/setup.bash
-rosrun rl_sar rl_real_d1 [local_ip] [robot_ip]
-
-# ROS2
 source install/setup.bash
 ros2 run rl_sar rl_real_d1 [local_ip] [robot_ip]
 
