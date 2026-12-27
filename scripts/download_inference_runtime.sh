@@ -44,11 +44,11 @@ MODEL_INTERFACE_DIR="${PROJECT_ROOT}/${TARGET_DIR}"
 mkdir -p "${MODEL_INTERFACE_DIR}"
 
 # LibTorch version and path
-LIBTORCH_VERSION="2.3.0"
+LIBTORCH_VERSION="${LIBTORCH_VERSION:-2.11.0}"
 LIBTORCH_DIR="${MODEL_INTERFACE_DIR}/libtorch"
 
 # ONNX Runtime version and path
-ONNXRUNTIME_VERSION="1.22.0"
+ONNXRUNTIME_VERSION="${ONNXRUNTIME_VERSION:-1.23.2}"
 ONNXRUNTIME_DIR="${MODEL_INTERFACE_DIR}/onnxruntime"
 
 # Function: Validate LibTorch installation
@@ -104,8 +104,8 @@ download_libtorch() {
                 print_info "If this is a Jetson device, please check /etc/nv_tegra_release"
                 exit 1
             fi
-            url="https://download.pytorch.org/libtorch/cpu/libtorch-cxx11-abi-shared-with-deps-${LIBTORCH_VERSION}%2Bcpu.zip"
-            archive_name="libtorch-cxx11-abi-shared-with-deps-${LIBTORCH_VERSION}+cpu.zip"
+            url="https://download.pytorch.org/libtorch/cpu/libtorch-shared-with-deps-${LIBTORCH_VERSION}%2Bcpu.zip"
+            archive_name="libtorch-shared-with-deps-${LIBTORCH_VERSION}+cpu.zip"
             ;;
         MINGW*|MSYS*)
             url="https://download.pytorch.org/libtorch/cpu/libtorch-win-shared-with-deps-${LIBTORCH_VERSION}%2Bcpu.zip"

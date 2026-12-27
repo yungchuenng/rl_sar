@@ -69,17 +69,6 @@ setup_robot_descriptions() {
     fi
 }
 
-setup_gazebo_models() {
-    SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
-    DOWNLOAD_GAZEBO_MODELS_SCRIPT="${SCRIPT_DIR}/scripts/download_gazebo_models.sh"
-
-    if [ -f "$DOWNLOAD_GAZEBO_MODELS_SCRIPT" ]; then
-        bash "$DOWNLOAD_GAZEBO_MODELS_SCRIPT" || {
-            print_warning "Gazebo models setup skipped (optional for simulation)"
-        }
-    fi
-}
-
 run_cmake_build() {
     print_header "[Running CMake Build]"
     print_warning "NOTE: CMake build is for hardware deployment only, not for simulation."
@@ -104,46 +93,19 @@ run_mujoco_build() {
 
 run_ros_build() {
     local packages=("$@")
-    local package_list=$(IFS=' '; echo "${packages[*]}")
-
-    print_header "[Running ROS Build]"
-
-    # Clean existing symlinks
-    clean_existing_symlinks "${packages[@]}"
-
-    # Detect incompatible artifacts
-    detect_incompatible_build_artifacts
-
-    # Create appropriate symlinks
-    if [ ${#packages[@]} -eq 0 ]; then
-        create_symlinks_for_all_packages
-    else
-        create_symlinks_for_specific_packages "${packages[@]}"
+    local workspace_dir="${RL_SAR_WORKSPACE:-$(dirname "$(dirname "$SCRIPT_DIR")")}"
+    if [[ "$ROS_DISTRO" != "humble" && "$ROS_DISTRO" != "jazzy" ]]; then
+        print_error "Source ROS 2 Humble or Jazzy before building."
+        exit 1
     fi
-
-    # Execute build
-    if [ ${#packages[@]} -eq 0 ]; then
-        if [[ "$ROS_DISTRO" == "noetic" ]]; then
-            print_header "[Using catkin build]"
-            print_info "Building all packages..."
-            catkin build
-        else
-            print_header "[Using colcon build]"
-            print_info "Building all packages..."
-            colcon build --merge-install --symlink-install
-        fi
-    else
-        if [[ "$ROS_DISTRO" == "noetic" ]]; then
-            print_header "[Using catkin build]"
-            print_info "Building specific packages: $package_list"
-            catkin build $package_list
-        else
-            print_header "[Using colcon build]"
-            print_info "Building specific packages: $package_list"
-            colcon build --merge-install --symlink-install --packages-select $package_list
-        fi
-    fi
-
+    if [[ ${#packages[@]} -eq 0 ]]; then packages=(rl_sar); fi
+    local cmake_args=(-DCMAKE_BUILD_TYPE=Release -DUSE_MUJOCO=OFF -DBUILD_REAL_ROBOTS=OFF)
+    if [[ -n "${LIBTORCH_DIR:-}" ]]; then cmake_args+=("-DLIBTORCH_DIR=$LIBTORCH_DIR"); fi
+    print_info "Building ${packages[*]} and dependencies in $workspace_dir (no downloads)"
+    cd "$workspace_dir"
+    CMAKE_BUILD_PARALLEL_LEVEL="${CMAKE_BUILD_PARALLEL_LEVEL:-2}" colcon build \
+        --base-paths "$SCRIPT_DIR/src" --packages-up-to "${packages[@]}" \
+        --executor sequential --cmake-args "${cmake_args[@]}"
     print_success "ROS build completed!"
 }
 
@@ -350,7 +312,7 @@ show_usage() {
     echo -e "  -h, --help       Show this help message"
     echo ""
     echo -e "${COLOR_INFO}Examples:${COLOR_RESET}"
-    echo -e "  $0                    # Build all ROS packages"
+    echo -e "  $0                    # Build rl_sar and robot_msgs in the parent workspace"
     echo -e "  $0 package1 package2  # Build specific ROS packages"
     echo -e "  $0 -c                 # Clean all symlinks and build artifacts"
     echo -e "  $0 --clean package1   # Clean specific package and build artifacts"
@@ -406,9 +368,6 @@ main() {
         exit 1
     fi
 
-    setup_inference_runtime
-    setup_robot_descriptions
-    setup_gazebo_models
     run_ros_build "${packages[@]}"
 }
 

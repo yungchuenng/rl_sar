@@ -10,18 +10,32 @@
 
 #ifdef USE_TORCH
 #include <ATen/Parallel.h>
+#include <torch/cuda.h>
 #endif
 
 namespace InferenceRuntime
 {
 
+Device resolve_device(const std::string& selection)
+{
+    if (selection == "cpu") return Device::CPU;
+    if (selection != "gpu" && selection != "cuda:0" && selection != "auto")
+        throw std::invalid_argument("Invalid inference device '" + selection + "'. Choose cpu, gpu, cuda:0 or auto.");
+#ifdef USE_TORCH
+    if (torch::cuda::is_available()) return Device::GPU;
+#endif
+    if (selection == "auto") return Device::CPU;
+    throw std::runtime_error("GPU inference requested but Torch CUDA is unavailable");
+}
+
 // ============================================================================
 // TorchModel Implementation
 // ============================================================================
 
-TorchModel::TorchModel()
+TorchModel::TorchModel(Device device)
 {
 #ifdef USE_TORCH
+    if (device == Device::GPU) device_ = torch::Device(torch::kCUDA, 0);
     // Set threads before model load
     torch::set_num_threads(1);
 #endif
@@ -37,10 +51,11 @@ bool TorchModel::load(const std::string& model_path)
     {
 #ifdef USE_TORCH
         // Load TorchScript model
-        model_ = torch::jit::load(model_path);
+        model_ = torch::jit::load(model_path, device_);
+        model_.eval();
         model_path_ = model_path;
         loaded_ = true;
-        std::cout << LOGGER::INFO << "Successfully loaded Torch model: " << model_path << std::endl;
+        std::cout << LOGGER::INFO << "Successfully loaded Torch model: " << model_path << " on " << device_ << std::endl;
         return true;
 #else
         std::cout << LOGGER::WARNING << "Torch support not compiled. Please define USE_TORCH." << std::endl;
@@ -68,7 +83,7 @@ std::vector<float> TorchModel::forward(const std::vector<std::vector<float>>& in
     {
         // Convert input vector to Torch tensor (use first input only)
         const auto& input = inputs[0];
-        auto input_tensor = torch::tensor(input, torch::kFloat32).reshape({1, static_cast<int64_t>(input.size())});
+        auto input_tensor = vector_to_torch(input, {1, static_cast<int64_t>(input.size())});
 
         // Disable gradient computation before each forward pass
         torch::autograd::GradMode::set_enabled(false);
@@ -97,7 +112,7 @@ torch::Tensor TorchModel::vector_to_torch(const std::vector<float>& data, const 
 {
     // Use torch::tensor() + reshape() to match test program behavior
     auto tensor = torch::tensor(data, torch::kFloat32).reshape(shape);
-    return tensor;
+    return tensor.to(device_);
 }
 
 std::vector<float> TorchModel::torch_to_vector(const torch::Tensor& tensor)
@@ -330,12 +345,12 @@ std::vector<float> ONNXModel::extract_output_data(const std::vector<Ort::Value>&
 // ModelFactory Implementation
 // ============================================================================
 
-std::unique_ptr<Model> ModelFactory::create_model(ModelType type)
+std::unique_ptr<Model> ModelFactory::create_model(ModelType type, Device device)
 {
     switch (type)
     {
         case ModelType::TORCH:
-            return std::make_unique<TorchModel>();
+            return std::make_unique<TorchModel>(device);
         case ModelType::ONNX:
             return std::make_unique<ONNXModel>();
         default:
@@ -367,7 +382,7 @@ ModelFactory::ModelType ModelFactory::detect_model_type(const std::string& model
     }
 }
 
-std::unique_ptr<Model> ModelFactory::load_model(const std::string& model_path, ModelType type)
+std::unique_ptr<Model> ModelFactory::load_model(const std::string& model_path, ModelType type, Device device)
 {
     // If type is AUTO, automatically detect model type
     if (type == ModelType::AUTO)
@@ -376,7 +391,7 @@ std::unique_ptr<Model> ModelFactory::load_model(const std::string& model_path, M
     }
 
     // Create and load model
-    auto model = create_model(type);
+    auto model = create_model(type, device);
     if (model && model->load(model_path))
     {
         return model;

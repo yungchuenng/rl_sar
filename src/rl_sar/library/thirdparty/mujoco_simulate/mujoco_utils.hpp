@@ -26,9 +26,9 @@
 #include <thread>
 
 #include <mujoco/mujoco.h>
-#include "glfw_adapter.h"
-#include "simulate.h"
-#include "array_safety.h"
+#include <glfw_adapter.h>
+#include <simulate.h>
+#include <array_safety.h>
 
 #define MUJOCO_PLUGIN_DIR "mujoco_plugin"
 
@@ -394,7 +394,11 @@ void PhysicsLoop(mj::Simulate& sim) {
               }
 
               // inject noise
+#if mjVERSION_HEADER >= 3010000
+              sim.InjectNoise(sim.key);
+#else
               sim.InjectNoise();
+#endif
 
               // call mj_step
               mj_step(m, d);

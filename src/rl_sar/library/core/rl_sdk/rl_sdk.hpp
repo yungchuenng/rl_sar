@@ -237,6 +237,7 @@ public:
     // others
     int motiontime = 0;
     std::string robot_name, config_name;
+    std::string policy_dir = POLICY_DIR;
     bool simulation_running = true;
     std::string ang_vel_axis = "body";  // "world" or "body"
     unsigned long long episode_length_buf = 0;
@@ -251,6 +252,7 @@ public:
     void AttitudeProtect(const std::vector<float> &quaternion, float pitch_threshold, float roll_threshold);
 
     // rl module
+    InferenceRuntime::Device inference_device = InferenceRuntime::Device::CPU;
     std::unique_ptr<InferenceRuntime::Model> model;
     // output buffer
     std::vector<float> output_dof_tau;

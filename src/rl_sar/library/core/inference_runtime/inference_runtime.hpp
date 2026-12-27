@@ -24,6 +24,9 @@
 namespace InferenceRuntime
 {
 
+enum class Device { CPU, GPU };
+Device resolve_device(const std::string& selection);
+
 /**
  * @brief Model interface base class
  *
@@ -73,11 +76,12 @@ private:
     std::string model_path_;            ///< Model file path
 
 #ifdef USE_TORCH
+    torch::Device device_{torch::kCPU};
     torch::jit::script::Module model_; ///< TorchScript model object
 #endif
 
 public:
-    TorchModel();
+    explicit TorchModel(Device device = Device::CPU);
     ~TorchModel();
 
     bool load(const std::string& model_path) override;
@@ -173,7 +177,7 @@ public:
      * @param type Model type
      * @return Model smart pointer
      */
-    static std::unique_ptr<Model> create_model(ModelType type = ModelType::AUTO);
+    static std::unique_ptr<Model> create_model(ModelType type = ModelType::AUTO, Device device = Device::CPU);
 
     /**
      * @brief Detect model type based on file path
@@ -188,7 +192,8 @@ public:
      * @param type Model type (default: auto-detect)
      * @return Successfully loaded model smart pointer, returns nullptr on failure
      */
-    static std::unique_ptr<Model> load_model(const std::string& model_path, ModelType type = ModelType::AUTO);
+    static std::unique_ptr<Model> load_model(const std::string& model_path, ModelType type = ModelType::AUTO,
+                                             Device device = Device::CPU);
 };
 
 } // namespace InferenceRuntime

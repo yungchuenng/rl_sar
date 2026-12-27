@@ -34,7 +34,7 @@ if($ENV{ROS_DISTRO} MATCHES "noetic")
     DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
     FILES_MATCHING PATTERN "*.h"
   )
-elseif($ENV{ROS_DISTRO} MATCHES "foxy|humble")
+elseif($ENV{ROS_DISTRO} MATCHES "^(humble|jazzy)$")
   find_package(ament_cmake REQUIRED)
   find_package(rosidl_default_generators REQUIRED)
   rosidl_generate_interfaces(${PROJECT_NAME}
@@ -44,5 +44,8 @@ elseif($ENV{ROS_DISTRO} MATCHES "foxy|humble")
     "msg/RobotState.msg"
     "msg/IMU.msg"
   )
+  ament_export_dependencies(rosidl_default_runtime)
   ament_package()
+else()
+  message(FATAL_ERROR "Source ROS 2 Humble or Jazzy")
 endif()

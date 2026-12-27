@@ -245,8 +245,9 @@ void RL::InitRL(std::string robot_config_path)
     }
 
     // init model
-    std::string model_path = std::string(POLICY_DIR) + "/" + robot_config_path + "/" + this->params.Get<std::string>("model_name");
-    this->model = InferenceRuntime::ModelFactory::load_model(model_path);
+    std::string model_path = this->policy_dir + "/" + robot_config_path + "/" + this->params.Get<std::string>("model_name");
+    this->model = InferenceRuntime::ModelFactory::load_model(
+        model_path, InferenceRuntime::ModelFactory::ModelType::AUTO, inference_device);
     if (!this->model)
     {
         throw std::runtime_error("Failed to load model from: " + model_path);
@@ -468,7 +469,7 @@ std::vector<T> ReadVectorFromYaml(const YAML::Node &node)
 
 void RL::ReadYaml(const std::string& file_path, const std::string& file_name)
 {
-    std::string config_path = std::string(POLICY_DIR) + "/" + file_path + "/" + file_name;
+    std::string config_path = this->policy_dir + "/" + file_path + "/" + file_name;
     YAML::Node config;
     try
     {
@@ -476,9 +477,10 @@ void RL::ReadYaml(const std::string& file_path, const std::string& file_name)
     }
     catch (YAML::BadFile &e)
     {
-        std::cout << LOGGER::ERROR << "The file '" << config_path << "' does not exist" << std::endl;
-        return;
+        throw std::runtime_error("Cannot read policy configuration: " + config_path);
     }
+
+    if (!config.IsMap()) throw std::runtime_error("Missing configuration key: " + file_path);
 
     for (auto it = config.begin(); it != config.end(); ++it)
     {

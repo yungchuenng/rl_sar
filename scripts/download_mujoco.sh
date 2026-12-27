@@ -33,7 +33,7 @@ MUJOCO_BASE_DIR="${PROJECT_ROOT}/${TARGET_DIR}"
 mkdir -p "${MUJOCO_BASE_DIR}"
 
 # MuJoCo version and path
-MUJOCO_VERSION="3.2.7"
+MUJOCO_VERSION="${MUJOCO_VERSION:-3.10.0}"
 MUJOCO_DIR="${MUJOCO_BASE_DIR}/mujoco"
 
 # Function: Validate MuJoCo installation

@@ -51,10 +51,11 @@ public:
             return;
         }
 
-        if (current_state_ && current_state_->GetStateName() != state_name)
+        if (current_state_ &&
+            (current_state_->GetStateName() != state_name || next_state_ != current_state_))
         {
             next_state_ = states_.at(state_name);
-            mode_ = Mode::CHANGE;
+            mode_ = next_state_ == current_state_ ? Mode::NORMAL : Mode::CHANGE;
             std::cout << std::endl << LOGGER::INFO << "[FSM] Request switch from " << current_state_->GetStateName() << " to " << next_state_->GetStateName() << std::endl;
         }
     }

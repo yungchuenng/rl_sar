@@ -156,13 +156,13 @@ Before running, copy the trained pt model file to `rl_sar/src/rl_sar/policy/<ROB
 
 ### Simulation
 
-#### Gazebo
+#### Alternate simulation
 
 Open a terminal, launch the gazebo simulation environment
 
 ```bash
 source install/setup.bash
-ros2 launch rl_sar gazebo.launch.py rname:=<ROBOT>
+ros2 launch <simulation_package> simulation.launch.py rname:=<ROBOT>
 ```
 
 Open a new terminal, launch the control program
@@ -184,6 +184,18 @@ ros2 run rl_sar rl_sim
 # Example: ./cmake_build/bin/rl_sim_mujoco g1 scene_29dof
 ```
 
+If mujoco build fails during compilation, while searching for a MUJOCO_SIMULATE_DIR, after fix, run below: 
+```bash
+cd /root/yw_ws/src/rl_sar
+cmake -S src/rl_sar -B cmake_build \
+  -DUSE_CMAKE=ON -DUSE_MUJOCO=ON \
+  -DMUJOCO_SIMULATE_DIR=/root/<workspace>_ws/rl_sar/library/mujoco-3.10.0/simulate
+  # -DMUJOCO_SIMULATE_DIR=/tmp/mujoco-3.10.0/simulate
+cmake --build cmake_build --parallel 2
+
+./cmake_build/bin/rl_sim_mujoco go2w scene
+```
+
 #### Docker
 
 Docker support is available for simulation and deployment. See [docker/README.md](docker/README.md) for details.
@@ -197,9 +209,8 @@ docker compose exec rl_sar bash
 # Inside container - MuJoCo
 ./cmake_build/bin/rl_sim_mujoco g1 scene_29dof
 
-# Inside container - Gazebo
-ros2 launch rl_sar gazebo.launch.py rname:=go2
-# (new terminal) ros2 run rl_sar rl_sim
+# Inside container - Control only
+ros2 run rl_sar rl_sim --ros-args -p genesis_sync:=true
 
 # Inside container - Real robot
 ./cmake_build/bin/rl_real_go2 <NETWORK_INTERFACE>
@@ -417,36 +428,6 @@ After reboot, the robot will first run the built-in standing program. After the 
 
 <details>
 
-<summary>Deeprobotics Lite3 (Click to expand)</summary>
-
-Deeprobotics Lite3 can be connected using wireless method.
-(Wired not tested. For some versions of Lite3, the wired Ethernet port may requires additional installation.)
-
-- Connect to the Lite3 starting with WIFI broadcasted by the robot. We strongly recommand testing the communication the Lite3 using [Lite3_Motion_SDK](https://github.com/DeepRoboticsLab/Lite3_MotionSDK) before use.
- **(Note: Wireless connection may lead to packet loss, disconnection, or even loss of control, please ensure safety)**
-
-- Determine the IP address and port number of Lite3, and modify **line 46-48 in rl_sar/src/rl_real_lite3.cpp**.
-- Then Update **jy_exe/conf/network.toml** on the Lite3 motion host to set the IP and port to that of the local machine running ROS2, enabling communication.
-
-> [!CAUTION]
-> **Recheck joint mapping parameters!<br>Recheck rl_sar/policy/himloco/config.yaml. The default joint mapping in Sim2Sim configuration differs from that used in real. If not updated accordingly, this mismatch may lead to incorrect robot behavior and potential safety hazards**
-
-Lite3 also support control using Deeprobotics Retroid gamepad, refer to [Deeprobotics Gamepad](https://github.com/DeepRoboticsLab/gamepad)
-
-Open a new terminal and start the control program
-
-```bash
-source install/setup.bash
-ros2 run rl_sar rl_real_lite3
-
-# CMake
-./cmake_build/bin/rl_real_lite3
-```
-
-</details>
-
-<details>
-
 <summary>Agibot D1 (Click to expand)</summary>
 
 D1 can be connected using wireless network.
@@ -507,8 +488,7 @@ The following uses **\<ROBOT\>/\<CONFIG\>** to represent your robot environment.
 ```yaml
 # your robot description
 rl_sar/src/rl_sar_zoo/<ROBOT>_description/CMakeLists.txt
-rl_sar/src/rl_sar_zoo/<ROBOT>_description/package.ros1.xml
-rl_sar/src/rl_sar_zoo/<ROBOT>_description/package.ros2.xml
+rl_sar/src/rl_sar_zoo/<ROBOT>_description/package.xml
 rl_sar/src/rl_sar_zoo/<ROBOT>_description/xacro/robot.xacro
 rl_sar/src/rl_sar_zoo/<ROBOT>_description/xacro/gazebo.xacro
 rl_sar/src/rl_sar_zoo/<ROBOT>_description/config/robot_control.yaml
@@ -529,6 +509,8 @@ rl_sar/src/rl_sar/src/rl_real_<ROBOT>.cpp  # You can customize the forward() fun
 ```
 
 ## Contributing
+
+This fork has been heavily modified by #yungchuenng and upgraded to support Humble / Jazzy. 
 
 Wholeheartedly welcome contributions from the community to make this framework mature and useful for everyone. These may happen as bug reports, feature requests, or code contributions.
 
