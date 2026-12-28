@@ -5,7 +5,7 @@
 [![MuJoCo](https://img.shields.io/badge/MuJoCo-3.2.7-orange.svg?logo=mujoco)](https://mujoco.org/)
 [![License](https://img.shields.io/badge/license-Apache2.0-yellow.svg?logo=apache)](https://opensource.org/license/apache-2-0)
 
-[中文文档](README_CN.md)
+Fork from [original codebase here](https://github.com/fan-ziqi/rl_sar/tree/main). SHA (2026 Aug 16): 376d42c9b128f963ab08579762d5a216a976ce39
 
 ## Go2W + Genesis (ROS 2 Humble / Jazzy)
 
@@ -64,7 +64,7 @@ Support List:
 Clone the repository
 
 ```bash
-git clone --recursive --depth 1 https://github.com/fan-ziqi/rl_sar.git
+git clone --recursive --depth 1 https://github.com/yungchuenng/rl_sar.git
 ```
 
 To update
@@ -90,7 +90,7 @@ If you need to use ROS, install the following dependency packages:
 
 ```bash
 # ros2-foxy (Ubuntu20.04) / ros2-humble (Ubuntu22.04)
-sudo apt install ros-$ROS_DISTRO-teleop-twist-keyboard ros-$ROS_DISTRO-ros2-control ros-$ROS_DISTRO-ros2-controllers ros-$ROS_DISTRO-control-toolbox ros-$ROS_DISTRO-robot-state-publisher ros-$ROS_DISTRO-joint-state-publisher-gui ros-$ROS_DISTRO-gazebo-ros2-control ros-$ROS_DISTRO-gazebo-ros-pkgs ros-$ROS_DISTRO-xacro
+sudo apt install ros-$ROS_DISTRO-teleop-twist-keyboard ros-$ROS_DISTRO-ros2-control ros-$ROS_DISTRO-ros2-controllers ros-$ROS_DISTRO-control-toolbox ros-$ROS_DISTRO-robot-state-publisher ros-$ROS_DISTRO-joint-state-publisher-gui ros-$ROS_DISTRO-xacro
 ```
 
 ## Compilation
