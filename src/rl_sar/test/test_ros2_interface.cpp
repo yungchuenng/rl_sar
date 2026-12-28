@@ -75,7 +75,7 @@ int main(int argc, char **argv)
         rclcpp::init(0, nullptr);
         auto node = std::make_shared<rclcpp::Node>("interface_test", ns);
         auto state_pub = node->create_publisher<robot_msgs::msg::RobotState>("robot_joint_controller/state", rclcpp::SensorDataQoS());
-        auto imu_pub = node->create_publisher<sensor_msgs::msg::Imu>("imu", rclcpp::SensorDataQoS());
+        auto imu_pub = node->create_publisher<sensor_msgs::msg::Imu>("sim/imu", rclcpp::SensorDataQoS());
         auto start = node->create_client<std_srvs::srv::Trigger>("rl_sim_node/start_policy");
         size_t received = 0;
         robot_msgs::msg::RobotCommand latest;

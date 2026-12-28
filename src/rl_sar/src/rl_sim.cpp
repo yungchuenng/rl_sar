@@ -127,7 +127,8 @@ RL_Sim::RL_Sim(int argc, char **argv)
             [this, state_name = entry.second](const std::shared_ptr<std_srvs::srv::Trigger::Request>,
                                             std::shared_ptr<std_srvs::srv::Trigger::Response> response)
             {
-                response->success = FeedbackReady() && simulation_running;
+                std::unique_lock<std::mutex> lock(control_mutex, std::try_to_lock);
+                response->success = lock.owns_lock() && FeedbackReady() && simulation_running;
                 response->message = response->success ? "State transition requested" : "Fresh joint/IMU feedback and running control required";
                 if (response->success) this->fsm.RequestStateChange(state_name);
             }));
@@ -153,7 +154,10 @@ RL_Sim::RL_Sim(int argc, char **argv)
             "loop_control", this->params.Get<float>("dt"), std::bind(&RL_Sim::RobotControl, this));
         this->loop_rl = std::make_shared<LoopFunc>(
             "loop_rl", this->params.Get<float>("dt") * this->params.Get<int>("decimation"),
-            std::bind(&RL_Sim::RunModel, this));
+            [this] {
+                std::lock_guard<std::mutex> lock(control_mutex);
+                RunModel();
+            });
         this->loop_control->start();
         this->loop_rl->start();
     }
@@ -350,7 +354,23 @@ void RL_Sim::SetCommand(const RobotCommand<float> *command)
 
 void RL_Sim::RobotControl()
 {
-    this->GetState(&this->robot_state);
+    std::unique_lock<std::mutex> control_lock(control_mutex, std::defer_lock);
+    if (!genesis_sync) control_lock.lock();
+    {
+        std::lock_guard<std::mutex> lock(feedback_mutex);
+        if (!genesis_sync && !FeedbackReady())
+        {
+            rl_init_done = false;
+            output_dof_pos_queue.clear();
+            output_dof_vel_queue.clear();
+            output_dof_tau_queue.clear();
+            fsm.RequestStateChange("RLFSMStatePassive");
+            RCLCPP_WARN_THROTTLE(ros2_node->get_logger(), *ros2_node->get_clock(), 2000,
+                "Waiting for fresh joint and IMU feedback; commands suppressed");
+            return;
+        }
+        this->GetState(&this->robot_state);
+    }
 
     if (genesis_sync && simulation_running)
     {
@@ -393,11 +413,16 @@ void RL_Sim::RobotControl()
 
     this->control.ClearInput();
 
-    if (simulation_running) this->SetCommand(&this->robot_command);
+    if (simulation_running)
+    {
+        std::lock_guard<std::mutex> lock(feedback_mutex);
+        if (genesis_sync || FeedbackReady()) this->SetCommand(&this->robot_command);
+    }
 }
 
 void RL_Sim::imuCallback(const sensor_msgs::msg::Imu::SharedPtr msg)
 {
+    std::lock_guard<std::mutex> lock(feedback_mutex);
     const auto &orientation = msg->orientation;
     const auto &angular = msg->angular_velocity;
     const double norm = std::hypot(std::hypot(orientation.w, orientation.x), std::hypot(orientation.y, orientation.z));
@@ -483,6 +508,7 @@ void RL_Sim::joyCallback(const sensor_msgs::msg::Joy::SharedPtr msg)
 
 void RL_Sim::robotStateCallback(const robot_msgs::msg::RobotState::SharedPtr msg)
 {
+    std::unique_lock<std::mutex> lock(feedback_mutex);
     if (msg->motor_state.size() != robot_state_subscriber_msg.motor_state.size() ||
         !std::all_of(msg->motor_state.begin(), msg->motor_state.end(), [](const auto &motor) {
             return std::isfinite(motor.q) && std::isfinite(motor.dq) && std::isfinite(motor.tau_est);
@@ -494,6 +520,7 @@ void RL_Sim::robotStateCallback(const robot_msgs::msg::RobotState::SharedPtr msg
     this->robot_state_subscriber_msg = *msg;
     state_received = true;
     state_received_at = std::chrono::steady_clock::now();
+    lock.unlock();
     if (genesis_sync)
     {
         auto sample = std::make_shared<sensor_msgs::msg::Imu>();

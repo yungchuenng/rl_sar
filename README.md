@@ -95,6 +95,19 @@ sudo apt install ros-$ROS_DISTRO-teleop-twist-keyboard ros-$ROS_DISTRO-ros2-cont
 
 ## Compilation
 
+If only need to run:
+```bash
+ros2 run rl_sar rl_sim
+```
+Compile using:
+```bash
+colcon build --packages-select rl_sar \
+    --cmake-clean-cache \
+    --cmake-args -DCMAKE_BUILD_TYPE=Release \
+    -DLIBTORCH_DIR=/usr/local/lib/python3.12/dist-packages/torch
+```
+Once compilation success, proceed to **Running**. 
+
 Execute the following script in the project root directory to compile the entire project:
 
 ```bash
@@ -169,7 +182,7 @@ Open a new terminal, launch the control program
 
 ```bash
 source install/setup.bash
-ros2 run rl_sar rl_sim
+ros2 run rl_sar rl_sim --ros-args -p genesis_sync:=true -p inference_device:=gpu
 ```
 
 > [!TIP]

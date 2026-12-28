@@ -86,6 +86,7 @@ private:
     rclcpp::TimerBase::SharedPtr keyboard_timer;
     std::vector<rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr> state_services;
     std::chrono::steady_clock::time_point state_received_at{}, imu_received_at{}, cmd_received_at{};
+    std::mutex feedback_mutex, control_mutex;
     bool state_received = false, imu_received = false;
     bool use_sim_services = false;
     bool use_cmd_vel = true;
