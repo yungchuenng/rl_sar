@@ -92,7 +92,7 @@ private:
     bool use_cmd_vel = true;
     double feedback_timeout = 0.1, cmd_vel_timeout = 0.5;
     int inference_tick = 0;
-    bool genesis_sync = false;
+    bool simulation_sync = false;
     bool CmdVelFresh() const;
     bool FeedbackReady() const;
     // void ControlTick();

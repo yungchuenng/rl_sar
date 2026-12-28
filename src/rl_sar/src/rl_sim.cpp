@@ -44,10 +44,10 @@ RL_Sim::RL_Sim(int argc, char **argv)
 
     // read params from yaml
     this->ReadYaml(this->robot_name, "base.yaml");
-    genesis_sync = ros2_node->declare_parameter("genesis_sync", false);
-    if (genesis_sync && (robot_name != "go2w" || params.Get<float>("dt") != 0.005f ||
+    simulation_sync = ros2_node->declare_parameter("simulation_sync", false);
+    if (simulation_sync && (robot_name != "go2w" || params.Get<float>("dt") != 0.005f ||
                          params.Get<int>("decimation") != 4))
-        throw std::invalid_argument("genesis_sync requires Go2W with dt=0.005 and decimation=4");
+        throw std::invalid_argument("simulation_sync requires Go2W with dt=0.005 and decimation=4");
     const int dofs = this->params.Get<int>("num_of_dofs");
     const auto mapping = this->params.Get<std::vector<int>>("joint_mapping");
     auto sorted_mapping = mapping;
@@ -98,14 +98,14 @@ RL_Sim::RL_Sim(int argc, char **argv)
         "joy", rclcpp::SensorDataQoS().keep_last(1),
         [this] (const sensor_msgs::msg::Joy::SharedPtr msg) {this->joyCallback(msg);}
     );
-    if (!genesis_sync)
+    if (!simulation_sync)
     {
         this->imu_subscriber = ros2_node->create_subscription<sensor_msgs::msg::Imu>(
             "sim/imu", rclcpp::SensorDataQoS().keep_last(1), [this] (const sensor_msgs::msg::Imu::SharedPtr msg) {this->imuCallback(msg);}
         );
     }
     rclcpp::QoS state_qos = rclcpp::SensorDataQoS().keep_last(1);
-    if (genesis_sync) state_qos.reliable().transient_local();
+    if (simulation_sync) state_qos.reliable().transient_local();
     this->robot_state_subscriber = ros2_node->create_subscription<robot_msgs::msg::RobotState>(
         "robot_joint_controller/state", state_qos,
         [this] (const robot_msgs::msg::RobotState::SharedPtr msg) {this->robotStateCallback(msg);}
@@ -148,7 +148,7 @@ RL_Sim::RL_Sim(int argc, char **argv)
     // this->loop_keyboard = std::make_shared<LoopFunc>("loop_keyboard", 0.05, std::bind(&RL_Sim::KeyboardInterface, this));
     // this->loop_keyboard->start();
 
-    if (!genesis_sync)
+    if (!simulation_sync)
     {
         this->loop_control = std::make_shared<LoopFunc>(
             "loop_control", this->params.Get<float>("dt"), std::bind(&RL_Sim::RobotControl, this));
@@ -177,7 +177,7 @@ RL_Sim::RL_Sim(int argc, char **argv)
     if (ros2_node->declare_parameter("keyboard", true) &&
         isatty(STDIN_FILENO))
     {
-        if (genesis_sync)
+        if (simulation_sync)
             keyboard_timer = ros2_node->create_wall_timer(std::chrono::milliseconds(50), [this] { KeyboardInterface(); });
         else
         {
@@ -355,10 +355,10 @@ void RL_Sim::SetCommand(const RobotCommand<float> *command)
 void RL_Sim::RobotControl()
 {
     std::unique_lock<std::mutex> control_lock(control_mutex, std::defer_lock);
-    if (!genesis_sync) control_lock.lock();
+    if (!simulation_sync) control_lock.lock();
     {
         std::lock_guard<std::mutex> lock(feedback_mutex);
-        if (!genesis_sync && !FeedbackReady())
+        if (!simulation_sync && !FeedbackReady())
         {
             rl_init_done = false;
             output_dof_pos_queue.clear();
@@ -372,7 +372,7 @@ void RL_Sim::RobotControl()
         this->GetState(&this->robot_state);
     }
 
-    if (genesis_sync && simulation_running)
+    if (simulation_sync && simulation_running)
     {
         if (!rl_init_done) inference_tick = 0;
         else
@@ -384,7 +384,7 @@ void RL_Sim::RobotControl()
 
     this->StateController(&this->robot_state, &this->robot_command);
 
-    if (genesis_sync && (control.navigation_mode || (use_cmd_vel && CmdVelFresh())))
+    if (simulation_sync && (control.navigation_mode || (use_cmd_vel && CmdVelFresh())))
         control.x = control.y = control.yaw = 0.0f;
 
     if (this->control.current_keyboard == Input::Keyboard::R || this->control.current_gamepad == Input::Gamepad::RB_Y)
@@ -416,7 +416,7 @@ void RL_Sim::RobotControl()
     if (simulation_running)
     {
         std::lock_guard<std::mutex> lock(feedback_mutex);
-        if (genesis_sync || FeedbackReady()) this->SetCommand(&this->robot_command);
+        if (simulation_sync || FeedbackReady()) this->SetCommand(&this->robot_command);
     }
 }
 
@@ -453,7 +453,7 @@ void RL_Sim::cmdVelCallback(const geometry_msgs::msg::Twist::SharedPtr msg)
     if (!std::isfinite(msg->linear.x) || !std::isfinite(msg->linear.y) || !std::isfinite(msg->angular.z)) return;
     cmd_received_at = std::chrono::steady_clock::now();
     this->cmd_vel = *msg;
-    if (genesis_sync && (use_cmd_vel || control.navigation_mode))
+    if (simulation_sync && (use_cmd_vel || control.navigation_mode))
         control.x = control.y = control.yaw = 0.0f;
 }
 
@@ -521,7 +521,7 @@ void RL_Sim::robotStateCallback(const robot_msgs::msg::RobotState::SharedPtr msg
     state_received = true;
     state_received_at = std::chrono::steady_clock::now();
     lock.unlock();
-    if (genesis_sync)
+    if (simulation_sync)
     {
         auto sample = std::make_shared<sensor_msgs::msg::Imu>();
         sample->orientation.w = msg->imu.quaternion[0];
@@ -557,7 +557,7 @@ void RL_Sim::RunModel()
         this->obs.commands[2] = this->control.yaw;
         //// Old
         // if (this->control.navigation_mode || this->use_cmd_vel)
-        const bool fresh = !genesis_sync || CmdVelFresh();
+        const bool fresh = !simulation_sync || CmdVelFresh();
         if (fresh && (control.navigation_mode || use_cmd_vel))
         {
             this->obs.commands[0] = (float)this->cmd_vel.linear.x;

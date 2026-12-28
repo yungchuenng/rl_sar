@@ -7,20 +7,16 @@
 
 Fork from [original codebase here](https://github.com/fan-ziqi/rl_sar/tree/main). SHA (2026 Aug 16): 376d42c9b128f963ab08579762d5a216a976ce39
 
-## Go2W + Genesis (ROS 2 Humble / Jazzy)
+## Go2W + Simulation (ROS 2 Humble / Jazzy)
 
 The current default is an external-simulator policy node: `ros2 run rl_sar rl_sim`.
 It uses Go2W, needs joint feedback **and** IMU, and does not start Gazebo or
 ros2_control. No IsaacGym or IsaacSim installation is required.
 
-See [the ROS 2 / Genesis integration guide](docs/ROS2_GENESIS.md) for the tested
+See [the ROS 2 / Simulation integration guide](docs/ROS2_SIMULATION.md) for the tested
 Jazzy build commands, exact command/state topic contract and joint order,
 headless policy activation, dependency installation record, and verification
 limits. Humble CI is included; only Jazzy was tested locally.
-
-The material below is retained upstream documentation. Its legacy Gazebo,
-ROS 1/Foxy, removed-robot and automatic-download instructions do not describe
-the new Genesis workflow; use the guide above for this fork.
 
 This repository provides a framework for simulation verification and physical deployment of robot reinforcement learning algorithms, suitable for quadruped robots, wheeled robots, and humanoid robots. "sar" stands for "simulation and real"
 
@@ -32,7 +28,7 @@ This repository provides a framework for simulation verification and physical de
 >
 > Supports both **Linux** (Only support Mujoco simulation)
 >
-> Supports **Mujoco**(Partial support)
+> Supports **Mujoco** (Partial support)
 >
 > Supports both **Locomotion** and **Dance**
 
@@ -182,7 +178,7 @@ Open a new terminal, launch the control program
 
 ```bash
 source install/setup.bash
-ros2 run rl_sar rl_sim --ros-args -p genesis_sync:=true -p inference_device:=gpu
+ros2 run rl_sar rl_sim --ros-args -p simulation_sync:=true -p inference_device:=gpu
 ```
 
 > [!TIP]
@@ -223,7 +219,7 @@ docker compose exec rl_sar bash
 ./cmake_build/bin/rl_sim_mujoco g1 scene_29dof
 
 # Inside container - Control only
-ros2 run rl_sar rl_sim --ros-args -p genesis_sync:=true
+ros2 run rl_sar rl_sim --ros-args -p simulation_sync:=true
 
 # Inside container - Real robot
 ./cmake_build/bin/rl_real_go2 <NETWORK_INTERFACE>
