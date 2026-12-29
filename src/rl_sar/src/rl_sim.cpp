@@ -118,7 +118,8 @@ RL_Sim::RL_Sim(int argc, char **argv)
     else
     {
         rclcpp::QoS state_qos = rclcpp::SensorDataQoS().keep_last(1);
-        if (simulation_sync) state_qos.reliable().transient_local();
+        // if (simulation_sync) state_qos.reliable().transient_local();
+        // if (simulation_sync) state_qos.best_effort().transient_local();
         robot_state_subscriber = ros2_node->create_subscription<robot_msgs::msg::RobotState>(
             "robot_joint_controller/state", state_qos,
             [this](robot_msgs::msg::RobotState::SharedPtr msg) { robotStateCallback(msg); });
@@ -525,8 +526,12 @@ void RL_Sim::jointStateCallback(sensor_msgs::msg::JointState::ConstSharedPtr msg
     joint_adapter->Update(*msg, robot_state_subscriber_msg);
     state_received_at = std::chrono::steady_clock::now();
     state_received = true;
-    if (!simulation_sync || !imu_received || !FeedbackReady() ||
-        robot_command_publisher->get_subscription_count() == 0) return;
+    if (!simulation_sync || !imu_received || !FeedbackReady() || robot_command_publisher->get_subscription_count() == 0)
+    {
+        RCLCPP_WARN_THROTTLE(ros2_node->get_logger(), *ros2_node->get_clock(), 2000,
+            "Waiting for fresh, valid joint state and IMU; commands suppressed");  
+        return;
+    }
     lock.unlock();
     RobotControl();
 }
