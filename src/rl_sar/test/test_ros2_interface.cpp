@@ -137,11 +137,16 @@ int main(int argc, char **argv)
             sample.velocity.resize(sample.name.size());
             sample.effort.resize(sample.name.size());
             auto send = [&] { sample.header.stamp = node->now(); joints->publish(sample); };
+            pump(200ms);
             send();
-            pump(50ms);
+            pump(15ms);
             require(received == 0, "Command without IMU");
+            imu_pub->publish(imu);
+            require(wait_for([&] { return received == 1; }, 1s), "Joint-first pair stalled");
+            received = 0;
             publish_imu = true;
             pump(30ms);
+            require(received == 0, "Reused a consumed joint sample");
             sample.effort.clear();
             send();
             pump(50ms);

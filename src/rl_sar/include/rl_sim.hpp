@@ -89,6 +89,7 @@ private:
     std::chrono::steady_clock::time_point state_received_at{}, imu_received_at{}, cmd_received_at{};
     std::mutex feedback_mutex, control_mutex;
     bool state_received = false, imu_received = false;
+    bool joint_pending = false, imu_pending = false;
     bool use_sim_services = false;
     bool use_cmd_vel = true;
     double feedback_timeout = 0.1, cmd_vel_timeout = 0.5;
@@ -98,6 +99,10 @@ private:
     std::unique_ptr<JointStateAdapter> joint_adapter;
     bool CmdVelFresh() const;
     bool FeedbackReady() const;
+    /** @brief Consume a fresh split feedback pair while holding feedback_mutex. */
+    bool TakeFeedbackPair();
+    /** @brief Validate a split sensor timestamp against the ROS node clock. */
+    bool SensorStampFresh(const builtin_interfaces::msg::Time &stamp) const;
     // void ControlTick();
     void imuCallback(const sensor_msgs::msg::Imu::SharedPtr msg);
     void cmdVelCallback(const geometry_msgs::msg::Twist::SharedPtr msg);

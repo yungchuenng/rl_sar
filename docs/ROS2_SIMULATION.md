@@ -188,7 +188,8 @@ above. Set `q` to actual angle in rad, `dq` to actual velocity in rad/s, and
 unavailable, zero is accepted; this policy does not observe torque.
 `ddq` and `cur` may be zero and are not used by this policy.
 
-`RobotState.imu` is consumed by `rl_sim` by default, unless set flag `use_joint_states:=true`: publish the separate `/imu` message.
+Synchronized `rl_sim` uses `RobotState.imu` when simulation has `robot_state_pub` enabled.
+Comment out `robot_state_pub` in simulation config file to use separate sensor topics.
 `use_joint_states` defaults to `false`. To replace `robot_joint_controller/state`
 with `sim/joint_states` (`sensor_msgs/msg/JointState`) and a separate `sim/imu` (`sensor_msgs/msg/Imu`) in synchronized robot simulation, run:
 
@@ -199,8 +200,8 @@ ros2 run rl_sar rl_sim --ros-args -p use_joint_states:=true -p simulation_sync:=
 Start the controller before a step-driven simulator and ensure discovery before
 the first IMU publication. Both subscriptions use volatile, best-effort QoS with
 depth one. A missed IMU can stall a simulator waiting for the next command.
-Each synchronized tick requires a new IMU followed by a valid joint message;
-repeated joint publications cannot reuse that IMU. Omit `simulation_sync:=true`
+Each synchronized tick consumes one fresh, valid sample from each topic in either
+arrival order. Neither sample can be reused on the next tick. Omit `simulation_sync:=true`
 for a continuously publishing simulator using the controller's periodic loop.
 
 Include each configured `joint_names` entry exactly once, in any order, with

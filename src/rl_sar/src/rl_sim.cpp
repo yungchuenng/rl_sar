@@ -434,17 +434,37 @@ void RL_Sim::RobotControl()
     }
 }
 
+bool RL_Sim::SensorStampFresh(const builtin_interfaces::msg::Time &stamp) const
+{
+    if (stamp.sec == 0 && stamp.nanosec == 0) return true;
+    if (stamp.sec < 0 || stamp.nanosec >= 1000000000u) return false;
+    const auto now = ros2_node->now();
+    const double age = (now - rclcpp::Time(stamp, now.get_clock_type())).seconds();
+    return age >= 0.0 && age <= feedback_timeout;
+}
+
+bool RL_Sim::TakeFeedbackPair()
+{
+    if (!simulation_sync || !use_joint_states || !joint_pending || !imu_pending ||
+        !FeedbackReady() || robot_command_publisher->get_subscription_count() == 0) return false;
+    joint_pending = imu_pending = false;
+    return simulation_running;
+}
+
 void RL_Sim::imuCallback(const sensor_msgs::msg::Imu::SharedPtr msg)
 {
-    std::lock_guard<std::mutex> lock(feedback_mutex);
+    std::unique_lock<std::mutex> lock(feedback_mutex);
     const auto &orientation = msg->orientation;
     const auto &angular = msg->angular_velocity;
     const double norm = std::hypot(std::hypot(orientation.w, orientation.x), std::hypot(orientation.y, orientation.z));
-    if (!std::isfinite(norm) || norm < 1e-6 || !std::isfinite(angular.x) ||
+    if ((use_joint_states && simulation_sync && !SensorStampFresh(msg->header.stamp)) ||
+        !std::isfinite(norm) || norm < 1e-6 || !std::isfinite(angular.x) ||
         !std::isfinite(angular.y) || !std::isfinite(angular.z) ||
         msg->orientation_covariance[0] == -1 || msg->angular_velocity_covariance[0] == -1)
     {
-        imu_received = false;
+        imu_received = imu_pending = false;
+        RCLCPP_WARN_THROTTLE(ros2_node->get_logger(), *ros2_node->get_clock(), 2000,
+            "Discarding invalid or stale IMU feedback");
         return;
     }
     this->imu = *msg;
@@ -454,6 +474,11 @@ void RL_Sim::imuCallback(const sensor_msgs::msg::Imu::SharedPtr msg)
     imu.orientation.z /= norm;
     imu_received = true;
     imu_received_at = std::chrono::steady_clock::now();
+    if (!simulation_sync || !use_joint_states) return;
+    imu_pending = true;
+    if (!TakeFeedbackPair()) return;
+    lock.unlock();
+    RobotControl();
 }
 
 bool RL_Sim::CmdVelFresh() const
@@ -523,15 +548,18 @@ void RL_Sim::joyCallback(const sensor_msgs::msg::Joy::SharedPtr msg)
 void RL_Sim::jointStateCallback(sensor_msgs::msg::JointState::ConstSharedPtr msg)
 {
     std::unique_lock<std::mutex> lock(feedback_mutex);
-    joint_adapter->Update(*msg, robot_state_subscriber_msg);
-    state_received_at = std::chrono::steady_clock::now();
-    state_received = true;
-    if (!simulation_sync || !imu_received || !FeedbackReady() || robot_command_publisher->get_subscription_count() == 0)
+    if ((simulation_sync && !SensorStampFresh(msg->header.stamp)) ||
+        !joint_adapter->Update(*msg, robot_state_subscriber_msg))
     {
+        state_received = joint_pending = false;
         RCLCPP_WARN_THROTTLE(ros2_node->get_logger(), *ros2_node->get_clock(), 2000,
-            "Waiting for fresh, valid joint state and IMU; commands suppressed");  
+            "Discarding invalid or stale JointState feedback");
         return;
     }
+    state_received_at = std::chrono::steady_clock::now();
+    state_received = true;
+    joint_pending = true;
+    if (!TakeFeedbackPair()) return;
     lock.unlock();
     RobotControl();
 }
