@@ -185,7 +185,7 @@ ros2 run rl_sar rl_sim --ros-args -p simulation_sync:=true -p inference_device:=
 > **IMPORTANT:** After launching Gazebo, you must launch `rl_sim` in a separate terminal to control the robot. Without `rl_sim`, the robot will not be controlled and may fall over.
 >
 > If you cannot see the robot after launching Gazebo in Ubuntu 22.04, it means the robot was initialized outside the field of view. The robot's position will be automatically reset after launching rl_sim. If the robot falls over during the standing process, use the keyboard `R` or the gamepad `RB+Y` to reset the robot.
-> For synchronized Genesis, use `use_joint_states:=true` with `robot_state_pub` commented out. Each fresh `/sim/joint_states` and `/sim/imu` pair triggers one tick in either arrival order. With `robot_state_pub` enabled, use `use_joint_states:=false` for combined feedback.
+> For synchronized simulation, use `use_joint_states:=true` with `robot_state_pub` commented out. Each fresh `/sim/joint_states` and `/sim/imu` pair triggers one tick in either arrival order. With `robot_state_pub` enabled, use `use_joint_states:=false` for combined feedback.
 See [JointState feedback](docs/ROS2_SIMULATION.md#jointstate-feedback) for synchronized startup and required fields.
 
 #### Mujoco
