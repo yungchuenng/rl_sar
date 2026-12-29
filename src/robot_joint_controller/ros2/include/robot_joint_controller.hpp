@@ -9,13 +9,10 @@
 #include "controller_interface/controller_interface.hpp"
 #include <std_msgs/msg/float64.hpp>
 #include <rcl_interfaces/srv/get_parameters.hpp>
-#include "robot_msgs/msg/motor_command.hpp"
-#include "robot_msgs/msg/motor_state.hpp"
+#include "yw_robot_msgs/msg/motor_command.hpp"
+#include "yw_robot_msgs/msg/motor_state.hpp"
 #include "visibility_control.h"
-#if defined(ROS_DISTRO_FOXY)
-#include <realtime_tools/realtime_publisher.h>
-#include <realtime_tools/realtime_buffer.h>
-#elif defined(ROS_DISTRO_HUMBLE) || defined(ROS_DISTRO_JAZZY)
+#if defined(ROS_DISTRO_HUMBLE) || defined(ROS_DISTRO_JAZZY)
 #include <realtime_tools/realtime_publisher.hpp>
 #include <realtime_tools/realtime_buffer.hpp>
 #endif
@@ -42,9 +39,7 @@ typedef struct
 
 namespace robot_joint_controller
 {
-#if defined(ROS_DISTRO_FOXY)
-    using CallbackReturn = rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn;
-#elif defined(ROS_DISTRO_HUMBLE) || defined(ROS_DISTRO_JAZZY)
+#if defined(ROS_DISTRO_HUMBLE) || defined(ROS_DISTRO_JAZZY)
     using CallbackReturn = controller_interface::CallbackReturn;
 #endif
 
@@ -54,10 +49,7 @@ public:
     ROBOT_JOINT_CONTROLLER_PUBLIC
     RobotJointController();
 
-#if defined(ROS_DISTRO_FOXY)
-    ROBOT_JOINT_CONTROLLER_PUBLIC
-    controller_interface::return_type update() override;
-#elif defined(ROS_DISTRO_HUMBLE) || defined(ROS_DISTRO_JAZZY)
+#if defined(ROS_DISTRO_HUMBLE) || defined(ROS_DISTRO_JAZZY)
     ROBOT_JOINT_CONTROLLER_PUBLIC
     controller_interface::return_type update(const rclcpp::Time &time, const rclcpp::Duration &period) override;
     ROBOT_JOINT_CONTROLLER_PUBLIC
@@ -75,7 +67,7 @@ public:
     CallbackReturn on_deactivate(const rclcpp_lifecycle::State &previous_state) override;
 
     void UpdateFunc(const double &period_seconds);
-    void SetCommandCallback(const robot_msgs::msg::MotorCommand::SharedPtr msg);
+    void SetCommandCallback(const yw_robot_msgs::msg::MotorCommand::SharedPtr msg);
     void PositionLimit(double &position);
     void VelocityLimit(double &velocity);
     void EffortLimit(double &effort);
@@ -83,17 +75,14 @@ public:
 protected:
     std::string name_space_;
     std::string joint_name_;
-    realtime_tools::RealtimeBuffer<robot_msgs::msg::MotorCommand> rt_command_ptr_;
-    robot_msgs::msg::MotorCommand last_command_;
-    robot_msgs::msg::MotorState last_state_;
+    realtime_tools::RealtimeBuffer<yw_robot_msgs::msg::MotorCommand> rt_command_ptr_;
+    yw_robot_msgs::msg::MotorCommand last_command_;
+    yw_robot_msgs::msg::MotorState last_state_;
     ServoCommand servo_command_;
     urdf::JointConstSharedPtr joints_urdf_;
     rclcpp::Client<rcl_interfaces::srv::GetParameters>::SharedPtr robot_description_client_;
-    rclcpp::Subscription<robot_msgs::msg::MotorCommand>::SharedPtr joints_command_subscriber_;
-    std::shared_ptr<realtime_tools::RealtimePublisher<robot_msgs::msg::MotorState>> controller_state_publisher_;
-#if defined(ROS_DISTRO_FOXY)
-    rclcpp::Time previous_update_timestamp_{0};
-#endif
+    rclcpp::Subscription<yw_robot_msgs::msg::MotorCommand>::SharedPtr joints_command_subscriber_;
+    std::shared_ptr<realtime_tools::RealtimePublisher<yw_robot_msgs::msg::MotorState>> controller_state_publisher_;
 };
 
 } // namespace robot_joint_controller

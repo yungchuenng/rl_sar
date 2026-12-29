@@ -7,7 +7,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
-#include <robot_msgs/msg/robot_state.hpp>
+#include <yw_robot_msgs/msg/robot_state.hpp>
 #include <sensor_msgs/msg/joint_state.hpp>
 
 /** @brief Validate complete joint samples and reorder them into configured motor order. */
@@ -23,7 +23,7 @@ public:
     }
 
     /** @brief Copy position, velocity and effort only after validating every joint. */
-    bool Update(const sensor_msgs::msg::JointState &msg, robot_msgs::msg::RobotState &state)
+    bool Update(const sensor_msgs::msg::JointState &msg, yw_robot_msgs::msg::RobotState &state)
     {
         const size_t count = source_indices.size();
         if (state.motor_state.size() != count || msg.name.size() != count || msg.position.size() != count ||

@@ -86,7 +86,7 @@ RL_Sim::RL_Sim(int argc, char **argv)
     if (ros2_node->declare_parameter("start_joint_controller", false))
         this->StartJointController(this->ros_namespace, this->params.Get<std::vector<std::string>>("joint_names"));
     // publisher
-    this->robot_command_publisher = ros2_node->create_publisher<robot_msgs::msg::RobotCommand>(
+    this->robot_command_publisher = ros2_node->create_publisher<yw_robot_msgs::msg::RobotCommand>(
         "robot_joint_controller/command", rclcpp::QoS(1).reliable());
 
     // subscriber
@@ -120,9 +120,9 @@ RL_Sim::RL_Sim(int argc, char **argv)
         rclcpp::QoS state_qos = rclcpp::SensorDataQoS().keep_last(1);
         // if (simulation_sync) state_qos.reliable().transient_local();
         // if (simulation_sync) state_qos.best_effort().transient_local();
-        robot_state_subscriber = ros2_node->create_subscription<robot_msgs::msg::RobotState>(
+        robot_state_subscriber = ros2_node->create_subscription<yw_robot_msgs::msg::RobotState>(
             "robot_joint_controller/state", state_qos,
-            [this](robot_msgs::msg::RobotState::SharedPtr msg) { robotStateCallback(msg); });
+            [this](yw_robot_msgs::msg::RobotState::SharedPtr msg) { robotStateCallback(msg); });
     }
 
     // service
@@ -564,7 +564,7 @@ void RL_Sim::jointStateCallback(sensor_msgs::msg::JointState::ConstSharedPtr msg
     RobotControl();
 }
 
-void RL_Sim::robotStateCallback(const robot_msgs::msg::RobotState::SharedPtr msg)
+void RL_Sim::robotStateCallback(const yw_robot_msgs::msg::RobotState::SharedPtr msg)
 {
     std::unique_lock<std::mutex> lock(feedback_mutex);
     if (msg->motor_state.size() != robot_state_subscriber_msg.motor_state.size() ||

@@ -26,8 +26,8 @@
 #include <stdexcept>
 #include "joint_state_adapter.hpp"
 
-#include "robot_msgs/msg/robot_command.hpp"
-#include "robot_msgs/msg/robot_state.hpp"
+#include "yw_robot_msgs/msg/robot_command.hpp"
+#include "yw_robot_msgs/msg/robot_state.hpp"
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/joint_state.hpp>
 #include <sensor_msgs/msg/imu.hpp>
@@ -72,8 +72,8 @@ private:
     sensor_msgs::msg::Imu imu;
     geometry_msgs::msg::Twist cmd_vel;
     sensor_msgs::msg::Joy joy_msg;
-    robot_msgs::msg::RobotCommand robot_command_publisher_msg;
-    robot_msgs::msg::RobotState robot_state_subscriber_msg;
+    yw_robot_msgs::msg::RobotCommand robot_command_publisher_msg;
+    yw_robot_msgs::msg::RobotState robot_state_subscriber_msg;
     rclcpp::Subscription<sensor_msgs::msg::Imu>::SharedPtr imu_subscriber;
     rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr joint_state_subscriber;
     rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr cmd_vel_subscriber;
@@ -81,8 +81,8 @@ private:
     rclcpp::Client<std_srvs::srv::Empty>::SharedPtr sim_pause_physics_client;
     rclcpp::Client<std_srvs::srv::Empty>::SharedPtr sim_unpause_physics_client;
     rclcpp::Client<std_srvs::srv::Empty>::SharedPtr sim_reset_world_client;
-    rclcpp::Publisher<robot_msgs::msg::RobotCommand>::SharedPtr robot_command_publisher;
-    rclcpp::Subscription<robot_msgs::msg::RobotState>::SharedPtr robot_state_subscriber;
+    rclcpp::Publisher<yw_robot_msgs::msg::RobotCommand>::SharedPtr robot_command_publisher;
+    rclcpp::Subscription<yw_robot_msgs::msg::RobotState>::SharedPtr robot_state_subscriber;
     rclcpp::TimerBase::SharedPtr control_timer;
     rclcpp::TimerBase::SharedPtr keyboard_timer;
     std::vector<rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr> state_services;
@@ -106,7 +106,7 @@ private:
     // void ControlTick();
     void imuCallback(const sensor_msgs::msg::Imu::SharedPtr msg);
     void cmdVelCallback(const geometry_msgs::msg::Twist::SharedPtr msg);
-    void robotStateCallback(const robot_msgs::msg::RobotState::SharedPtr msg);
+    void robotStateCallback(const yw_robot_msgs::msg::RobotState::SharedPtr msg);
     /** @brief Map named positions, velocities and efforts into the controller's motor order. */
     void jointStateCallback(sensor_msgs::msg::JointState::ConstSharedPtr msg);
     void joyCallback(const sensor_msgs::msg::Joy::SharedPtr msg);

@@ -10,11 +10,11 @@ if($ENV{ROS_DISTRO} MATCHES "noetic")
         pluginlib
         roscpp
         realtime_tools
-        robot_msgs
+        yw_robot_msgs
     )
     catkin_package(
         CATKIN_DEPENDS
-        robot_msgs
+        yw_robot_msgs
         controller_interface
         hardware_interface
         pluginlib
@@ -47,7 +47,7 @@ elseif($ENV{ROS_DISTRO} MATCHES "^(humble|jazzy)$")
     find_package(hardware_interface REQUIRED)
     find_package(controller_interface REQUIRED)
     find_package(pluginlib REQUIRED)
-    find_package(robot_msgs REQUIRED)
+    find_package(yw_robot_msgs REQUIRED)
     find_package(geometry_msgs REQUIRED)
     find_package(rcl_interfaces REQUIRED)
 
@@ -68,7 +68,7 @@ elseif($ENV{ROS_DISTRO} MATCHES "^(humble|jazzy)$")
         hardware_interface
         controller_interface
         pluginlib
-        robot_msgs
+        yw_robot_msgs
         geometry_msgs
         rcl_interfaces
     )
@@ -88,7 +88,7 @@ elseif($ENV{ROS_DISTRO} MATCHES "^(humble|jazzy)$")
         hardware_interface
         controller_interface
         pluginlib
-        robot_msgs
+        yw_robot_msgs
         geometry_msgs
         rcl_interfaces
     )

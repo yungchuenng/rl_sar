@@ -9,13 +9,10 @@
 #include "controller_interface/controller_interface.hpp"
 #include <std_msgs/msg/float64.hpp>
 #include <rcl_interfaces/srv/get_parameters.hpp>
-#include "robot_msgs/msg/robot_command.hpp"
-#include "robot_msgs/msg/robot_state.hpp"
+#include "yw_robot_msgs/msg/robot_command.hpp"
+#include "yw_robot_msgs/msg/robot_state.hpp"
 #include "visibility_control.h"
-#if defined(ROS_DISTRO_FOXY)
-#include <realtime_tools/realtime_publisher.h>
-#include <realtime_tools/realtime_buffer.h>
-#elif defined(ROS_DISTRO_HUMBLE) || defined(ROS_DISTRO_JAZZY)
+#if defined(ROS_DISTRO_HUMBLE) || defined(ROS_DISTRO_JAZZY)
 #include <realtime_tools/realtime_publisher.hpp>
 #include <realtime_tools/realtime_buffer.hpp>
 #endif
@@ -75,7 +72,7 @@ public:
     CallbackReturn on_deactivate(const rclcpp_lifecycle::State &previous_state) override;
 
     void UpdateFunc(const double &period_seconds);
-    void SetCommandCallback(const robot_msgs::msg::RobotCommand::SharedPtr msg);
+    void SetCommandCallback(const yw_robot_msgs::msg::RobotCommand::SharedPtr msg);
     void PositionLimit(double &position, int &index);
     void VelocityLimit(double &velocity, int &index);
     void EffortLimit(double &effort, int &index);
@@ -83,14 +80,14 @@ public:
 protected:
     std::string name_space_;
     std::vector<std::string> joint_names_;
-    realtime_tools::RealtimeBuffer<robot_msgs::msg::RobotCommand> rt_command_ptr_;
-    robot_msgs::msg::RobotCommand last_command_;
-    robot_msgs::msg::RobotState last_state_;
+    realtime_tools::RealtimeBuffer<yw_robot_msgs::msg::RobotCommand> rt_command_ptr_;
+    yw_robot_msgs::msg::RobotCommand last_command_;
+    yw_robot_msgs::msg::RobotState last_state_;
     ServoCommand servo_command_;
     std::vector<urdf::JointConstSharedPtr> joints_urdf_;
     rclcpp::Client<rcl_interfaces::srv::GetParameters>::SharedPtr robot_description_client_;
-    rclcpp::Subscription<robot_msgs::msg::RobotCommand>::SharedPtr joints_command_subscriber_;
-    std::shared_ptr<realtime_tools::RealtimePublisher<robot_msgs::msg::RobotState>> controller_state_publisher_;
+    rclcpp::Subscription<yw_robot_msgs::msg::RobotCommand>::SharedPtr joints_command_subscriber_;
+    std::shared_ptr<realtime_tools::RealtimePublisher<yw_robot_msgs::msg::RobotState>> controller_state_publisher_;
 #if defined(ROS_DISTRO_FOXY)
     rclcpp::Time previous_update_timestamp_{0};
 #endif

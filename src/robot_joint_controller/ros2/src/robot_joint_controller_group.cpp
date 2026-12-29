@@ -107,12 +107,12 @@ CallbackReturn RobotJointControllerGroup::on_configure(const rclcpp_lifecycle::S
 	auto future_result = robot_description_client_->async_send_request(request, response_received_callback);
 
     // Start command subscriber
-    joints_command_subscriber_ = get_node()->create_subscription<robot_msgs::msg::RobotCommand>(
+    joints_command_subscriber_ = get_node()->create_subscription<yw_robot_msgs::msg::RobotCommand>(
         "~/command", rclcpp::SystemDefaultsQoS(), std::bind(&RobotJointControllerGroup::SetCommandCallback, this, std::placeholders::_1));
 
     // Start realtime state publisher
-    controller_state_publisher_ = std::make_shared<realtime_tools::RealtimePublisher<robot_msgs::msg::RobotState>>(
-        get_node()->create_publisher<robot_msgs::msg::RobotState>(/*name_space_ + */"~/state", rclcpp::SystemDefaultsQoS()));
+    controller_state_publisher_ = std::make_shared<realtime_tools::RealtimePublisher<yw_robot_msgs::msg::RobotState>>(
+        get_node()->create_publisher<yw_robot_msgs::msg::RobotState>(/*name_space_ + */"~/state", rclcpp::SystemDefaultsQoS()));
 
 #if defined(ROS_DISTRO_FOXY)
     previous_update_timestamp_ = get_node()->get_clock()->now();
@@ -151,9 +151,9 @@ controller_interface::InterfaceConfiguration RobotJointControllerGroup::state_in
 
 CallbackReturn RobotJointControllerGroup::on_activate(const rclcpp_lifecycle::State &previous_state)
 {
-    last_command_ = robot_msgs::msg::RobotCommand();
+    last_command_ = yw_robot_msgs::msg::RobotCommand();
     last_command_.motor_command.resize(joint_names_.size());
-    last_state_ = robot_msgs::msg::RobotState();
+    last_state_ = yw_robot_msgs::msg::RobotState();
     last_state_.motor_state.resize(joint_names_.size());
 
     for (int index = 0; index < joint_names_.size(); ++index)
@@ -168,7 +168,7 @@ CallbackReturn RobotJointControllerGroup::on_activate(const rclcpp_lifecycle::St
     }
 
     // reset command buffer if a command came through callback when controller was inactive
-    rt_command_ptr_ = realtime_tools::RealtimeBuffer<robot_msgs::msg::RobotCommand>();
+    rt_command_ptr_ = realtime_tools::RealtimeBuffer<yw_robot_msgs::msg::RobotCommand>();
     rt_command_ptr_.writeFromNonRT(last_command_);
 
     return CallbackReturn::SUCCESS;
@@ -176,13 +176,13 @@ CallbackReturn RobotJointControllerGroup::on_activate(const rclcpp_lifecycle::St
 
 CallbackReturn RobotJointControllerGroup::on_deactivate(const rclcpp_lifecycle::State &previous_state)
 {
-    last_command_ = robot_msgs::msg::RobotCommand();
+    last_command_ = yw_robot_msgs::msg::RobotCommand();
     last_command_.motor_command.resize(joint_names_.size());
-    last_state_ = robot_msgs::msg::RobotState();
+    last_state_ = yw_robot_msgs::msg::RobotState();
     last_state_.motor_state.resize(joint_names_.size());
 
     // reset command buffer
-    rt_command_ptr_ = realtime_tools::RealtimeBuffer<robot_msgs::msg::RobotCommand>();
+    rt_command_ptr_ = realtime_tools::RealtimeBuffer<yw_robot_msgs::msg::RobotCommand>();
     rt_command_ptr_.writeFromNonRT(last_command_);
     return CallbackReturn::SUCCESS;
 }
@@ -279,7 +279,7 @@ void RobotJointControllerGroup::UpdateFunc(const double &period_seconds)
     }
 }
 
-void RobotJointControllerGroup::SetCommandCallback(const robot_msgs::msg::RobotCommand::SharedPtr msg)
+void RobotJointControllerGroup::SetCommandCallback(const yw_robot_msgs::msg::RobotCommand::SharedPtr msg)
 {
     last_command_ = *msg;
     rt_command_ptr_.writeFromNonRT(last_command_);

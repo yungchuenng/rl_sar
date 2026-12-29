@@ -20,6 +20,9 @@ migration. Do not use them for this workflow. Hardware deployment is opt-in and
 has not been tested. This migration does not restore robot implementations
 already removed from this fork, or certify all retained policies.
 
+## NOTE: Using robot_msgs instead of yw_robot_msgs
+CTRL+SHIFT+F all "yw_robot_msgs" in this repository and replace with "robot_msgs". 
+
 ## Build in the enclosing workspace
 
 Use one distro per shell, and build separate workspaces on the two Ubuntu
@@ -336,6 +339,7 @@ ros2 topic hz /robot_joint_controller/state
 ros2 topic hz /imu
 ros2 interface show robot_msgs/msg/RobotCommand
 ```
+For *robot_msgs*, remove the file *COLCON_IGNORE* from if will like to test with *robot_msgs* from **rl_sar** repository. 
 
 The C++ integration test starts `rl_sim` under a unique namespace, publishes
 synthetic feedback, loads the actual policy, checks hybrid gains, malformed
@@ -349,3 +353,4 @@ node is not yet in policy mode. Model-loading errors can indicate a wrong
 `policy_dir`, missing native Torch support, or a non-TorchScript checkpoint.
 Jazzy plugin deprecation warnings and Torch's missing optional `kineto` warning
 were present but did not prevent the tested build/inference.
+

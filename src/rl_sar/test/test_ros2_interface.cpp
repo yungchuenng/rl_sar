@@ -1,6 +1,6 @@
 #include <rclcpp/rclcpp.hpp>
-#include <robot_msgs/msg/robot_command.hpp>
-#include <robot_msgs/msg/robot_state.hpp>
+#include <yw_robot_msgs/msg/robot_command.hpp>
+#include <yw_robot_msgs/msg/robot_state.hpp>
 #include <sensor_msgs/msg/imu.hpp>
 #include <sensor_msgs/msg/joint_state.hpp>
 #include <std_srvs/srv/trigger.hpp>
@@ -80,15 +80,15 @@ int main(int argc, char **argv)
 
         rclcpp::init(0, nullptr);
         auto node = std::make_shared<rclcpp::Node>("interface_test", ns);
-        auto state_pub = node->create_publisher<robot_msgs::msg::RobotState>("robot_joint_controller/state", rclcpp::SensorDataQoS());
+        auto state_pub = node->create_publisher<yw_robot_msgs::msg::RobotState>("robot_joint_controller/state", rclcpp::SensorDataQoS());
         auto imu_pub = node->create_publisher<sensor_msgs::msg::Imu>("sim/imu", rclcpp::SensorDataQoS());
         auto start = node->create_client<std_srvs::srv::Trigger>("rl_sim_node/start_policy");
         size_t received = 0;
-        robot_msgs::msg::RobotCommand latest;
-        auto commands = node->create_subscription<robot_msgs::msg::RobotCommand>(
+        yw_robot_msgs::msg::RobotCommand latest;
+        auto commands = node->create_subscription<yw_robot_msgs::msg::RobotCommand>(
             "robot_joint_controller/command", rclcpp::QoS(1),
-            [&](robot_msgs::msg::RobotCommand::ConstSharedPtr message) { latest = *message; ++received; });
-        robot_msgs::msg::RobotState state;
+            [&](yw_robot_msgs::msg::RobotCommand::ConstSharedPtr message) { latest = *message; ++received; });
+        yw_robot_msgs::msg::RobotState state;
         sensor_msgs::msg::Imu imu;
         imu.orientation.w = 1.0;
         bool publish_state = false;
