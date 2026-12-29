@@ -24,6 +24,7 @@
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
+#include "joint_state_adapter.hpp"
 
 #include "robot_msgs/msg/robot_command.hpp"
 #include "robot_msgs/msg/robot_state.hpp"
@@ -93,12 +94,16 @@ private:
     double feedback_timeout = 0.1, cmd_vel_timeout = 0.5;
     int inference_tick = 0;
     bool simulation_sync = false;
+    bool use_joint_states = false;
+    std::unique_ptr<JointStateAdapter> joint_adapter;
     bool CmdVelFresh() const;
     bool FeedbackReady() const;
     // void ControlTick();
     void imuCallback(const sensor_msgs::msg::Imu::SharedPtr msg);
     void cmdVelCallback(const geometry_msgs::msg::Twist::SharedPtr msg);
     void robotStateCallback(const robot_msgs::msg::RobotState::SharedPtr msg);
+    /** @brief Map named positions, velocities and efforts into the controller's motor order. */
+    void jointStateCallback(sensor_msgs::msg::JointState::ConstSharedPtr msg);
     void joyCallback(const sensor_msgs::msg::Joy::SharedPtr msg);
 
     // others

@@ -2,6 +2,7 @@
 #include <robot_msgs/msg/robot_command.hpp>
 #include <robot_msgs/msg/robot_state.hpp>
 #include <sensor_msgs/msg/imu.hpp>
+#include <sensor_msgs/msg/joint_state.hpp>
 #include <std_srvs/srv/trigger.hpp>
 #include <chrono>
 #include <cmath>
@@ -13,6 +14,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include "fsm.hpp"
+#include "joint_state_adapter.hpp"
 
 extern char **environ;
 using namespace std::chrono_literals;
@@ -46,7 +48,8 @@ public:
 
 int main(int argc, char **argv)
 {
-    if (argc != 2) return 2;
+    const bool joint_mode = argc == 3 && std::string(argv[2]) == "joint_states";
+    if (argc != 2 && !joint_mode) return 2;
     ChildProcess child;
     try
     {
@@ -61,12 +64,15 @@ int main(int argc, char **argv)
 
         const std::string ns = "/rl_sar_test_" + std::to_string(getpid());
         std::string ns_arg = "__ns:=" + ns;
+        std::string source_arg = joint_mode ? "use_joint_states:=true" : "use_joint_states:=false";
+        std::string sync_arg = joint_mode ? "simulation_sync:=true" : "simulation_sync:=false";
         char *child_args[] = {argv[1], const_cast<char *>("--ros-args"),
             const_cast<char *>("-r"), ns_arg.data(), const_cast<char *>("-p"),
-            const_cast<char *>("keyboard:=false"), nullptr};
+            const_cast<char *>("keyboard:=false"), const_cast<char *>("-p"), source_arg.data(),
+            const_cast<char *>("-p"), sync_arg.data(), nullptr};
         posix_spawn_file_actions_t actions;
         posix_spawn_file_actions_init(&actions);
-        posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "rl_sim_smoke.log", O_WRONLY | O_CREAT | O_TRUNC, 0600);
+        posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, joint_mode ? "rl_sim_joint.log" : "rl_sim_smoke.log", O_WRONLY | O_CREAT | O_TRUNC, 0600);
         posix_spawn_file_actions_adddup2(&actions, STDOUT_FILENO, STDERR_FILENO);
         const int spawn_result = posix_spawn(&child.pid, argv[1], &actions, nullptr, child_args, environ);
         posix_spawn_file_actions_destroy(&actions);
@@ -102,6 +108,76 @@ int main(int argc, char **argv)
             while (!condition() && std::chrono::steady_clock::now() < until) executor.spin_once(5ms);
             return condition();
         };
+        if (joint_mode)
+        {
+            JointStateAdapter adapter({"hip", "wheel"});
+            sensor_msgs::msg::JointState shuffled;
+            shuffled.name = {"wheel", "hip"};
+            shuffled.position = {1.0, 2.0};
+            shuffled.velocity = {-3.0, 4.0};
+            shuffled.effort = {5.0, -6.0};
+            state.motor_state.resize(2);
+            require(adapter.Update(shuffled, state), "Shuffled feedback rejected");
+            const auto &hip = state.motor_state[0];
+            const auto &wheel = state.motor_state[1];
+            require(hip.q == 2 && hip.dq == 4 && hip.tau_est == -6 &&
+                wheel.q == 1 && wheel.dq == -3 && wheel.tau_est == 5, "Joint field mapping incorrect");
+            shuffled.position.front() = 9.0;
+            shuffled.name.back() = "unknown";
+            require(!adapter.Update(shuffled, state) && wheel.q == 1, "Partial update on invalid name");
+            auto joints = node->create_publisher<sensor_msgs::msg::JointState>("sim/joint_states", rclcpp::SensorDataQoS());
+            require(wait_for([&] { return commands->get_publisher_count() && joints->get_subscription_count() &&
+                imu_pub->get_subscription_count(); }, 10s), "JointState or IMU discovery failed");
+            require(!state_pub->get_subscription_count(), "Both state sources subscribed");
+            sensor_msgs::msg::JointState sample;
+            for (const std::string leg : {"RL", "RR", "FL", "FR"})
+                for (const std::string part : {"foot", "calf", "thigh", "hip"})
+                    sample.name.push_back(leg + "_" + part + "_joint");
+            sample.position.resize(sample.name.size());
+            sample.velocity.resize(sample.name.size());
+            sample.effort.resize(sample.name.size());
+            auto send = [&] { sample.header.stamp = node->now(); joints->publish(sample); };
+            send();
+            pump(50ms);
+            require(received == 0, "Command without IMU");
+            publish_imu = true;
+            pump(30ms);
+            sample.effort.clear();
+            send();
+            pump(50ms);
+            require(received == 0, "Missing effort accepted");
+            sample.effort.resize(sample.name.size());
+            sample.velocity.front() = NAN;
+            send();
+            pump(50ms);
+            require(received == 0, "Nonfinite velocity accepted");
+            sample.velocity.front() = 0.0;
+            sample.name.front() = sample.name.back();
+            send();
+            pump(50ms);
+            require(received == 0, "Duplicate joint accepted");
+            sample.name.front() = "RL_foot_joint";
+            sample.header.stamp = node->now() - rclcpp::Duration::from_seconds(1.0);
+            joints->publish(sample);
+            pump(50ms);
+            require(received == 0, "Stale joint timestamp accepted");
+            publish_imu = false;
+            pump(10ms);
+            send();
+            require(wait_for([&] { return received > 0; }, 1s), "No command for valid joints");
+            send();
+            pump(150ms);
+            require(received == 1 && latest.motor_command.size() == sample.name.size(), "Expected one control tick");
+            imu_pub->publish(imu);
+            pump(200ms);
+            send();
+            pump(50ms);
+            require(received == 1, "Stale IMU accepted");
+            std::cout << "PASS: alternative joint feedback, validation, synchronized control and IMU timeout\n";
+            executor.remove_node(node);
+            rclcpp::shutdown();
+            return 0;
+        }
         require(wait_for([&] { return start->service_is_ready() && commands->get_publisher_count() > 0 &&
             state_pub->get_subscription_count() > 0 && imu_pub->get_subscription_count() > 0; }, 15s),
             "ROS discovery failed; inspect rl_sim_smoke.log");

@@ -98,18 +98,31 @@ RL_Sim::RL_Sim(int argc, char **argv)
         "joy", rclcpp::SensorDataQoS().keep_last(1),
         [this] (const sensor_msgs::msg::Joy::SharedPtr msg) {this->joyCallback(msg);}
     );
-    if (!simulation_sync)
+    use_joint_states = ros2_node->declare_parameter("use_joint_states", false);
+    if (!simulation_sync || use_joint_states)
     {
         this->imu_subscriber = ros2_node->create_subscription<sensor_msgs::msg::Imu>(
             "sim/imu", rclcpp::SensorDataQoS().keep_last(1), [this] (const sensor_msgs::msg::Imu::SharedPtr msg) {this->imuCallback(msg);}
         );
     }
-    rclcpp::QoS state_qos = rclcpp::SensorDataQoS().keep_last(1);
-    if (simulation_sync) state_qos.reliable().transient_local();
-    this->robot_state_subscriber = ros2_node->create_subscription<robot_msgs::msg::RobotState>(
-        "robot_joint_controller/state", state_qos,
-        [this] (const robot_msgs::msg::RobotState::SharedPtr msg) {this->robotStateCallback(msg);}
-    );
+    if (use_joint_states)
+    {
+        const auto names = params.Get<std::vector<std::string>>("joint_names");
+        if (names.size() != mapping.size())
+            throw std::invalid_argument("joint_names must contain one name per motor");
+        joint_adapter = std::make_unique<JointStateAdapter>(names);
+        joint_state_subscriber = ros2_node->create_subscription<sensor_msgs::msg::JointState>(
+            "sim/joint_states", rclcpp::SensorDataQoS().keep_last(1),
+            [this](sensor_msgs::msg::JointState::ConstSharedPtr msg) { jointStateCallback(msg); });
+    }
+    else
+    {
+        rclcpp::QoS state_qos = rclcpp::SensorDataQoS().keep_last(1);
+        if (simulation_sync) state_qos.reliable().transient_local();
+        robot_state_subscriber = ros2_node->create_subscription<robot_msgs::msg::RobotState>(
+            "robot_joint_controller/state", state_qos,
+            [this](robot_msgs::msg::RobotState::SharedPtr msg) { robotStateCallback(msg); });
+    }
 
     // service
     if (use_sim_services)
@@ -504,6 +517,18 @@ void RL_Sim::joyCallback(const sensor_msgs::msg::Joy::SharedPtr msg)
     this->control.x = this->joy_msg.axes[1]; // LY
     this->control.y = this->joy_msg.axes[0]; // LX
     this->control.yaw = this->joy_msg.axes[3]; // RX
+}
+
+void RL_Sim::jointStateCallback(sensor_msgs::msg::JointState::ConstSharedPtr msg)
+{
+    std::unique_lock<std::mutex> lock(feedback_mutex);
+    joint_adapter->Update(*msg, robot_state_subscriber_msg);
+    state_received_at = std::chrono::steady_clock::now();
+    state_received = true;
+    if (!simulation_sync || !imu_received || !FeedbackReady() ||
+        robot_command_publisher->get_subscription_count() == 0) return;
+    lock.unlock();
+    RobotControl();
 }
 
 void RL_Sim::robotStateCallback(const robot_msgs::msg::RobotState::SharedPtr msg)
